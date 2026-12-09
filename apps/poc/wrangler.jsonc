@@ -1,0 +1,14 @@
+{
+  "name": "journal-poc-local",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-03",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": {"BASE_URL":"https://journal.example","ACTOR_USERNAME":"me"},
+  "triggers":{"crons":["*/15 * * * *"]},
+  "d1_databases": [{"binding":"DB","database_name":"journal-poc","database_id":"00000000-0000-4000-8000-000000000010"}],
+  "durable_objects":{"bindings":[{"name":"PROBE","class_name":"Probe"}]},
+  "migrations":[{"tag":"v1","new_sqlite_classes":["Probe"]}],
+  "queues":{"producers":[{"binding":"JOBS","queue":"journal-poc"}],"consumers":[{"queue":"journal-poc","max_batch_size":1}]}
+}

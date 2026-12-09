@@ -1,0 +1,19 @@
+{
+  admin off
+  auto_https off
+}
+
+mastodon.test {
+  tls /lab/tls/server.crt /lab/tls/server.key
+  reverse_proxy mastodon:3000
+}
+
+misskey.test {
+  tls /lab/tls/server.crt /lab/tls/server.key
+  reverse_proxy misskey:3000
+}
+
+journal.test {
+  tls /lab/tls/server.crt /lab/tls/server.key
+  reverse_proxy journal:3000
+}

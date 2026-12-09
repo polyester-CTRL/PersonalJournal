@@ -1,0 +1,48 @@
+{
+  "name": "personal-journal",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.32.1",
+  "engines": {
+    "node": "26.14.0"
+  },
+  "scripts": {
+    "types:public": "wrangler types apps/public/worker-configuration.d.ts --config apps/public/wrangler.jsonc --env-interface PublicBindings --include-runtime=false --include-main-module=false --strict-vars=false",
+    "types:admin": "wrangler types apps/worker-admin/worker-configuration.d.ts --config apps/worker-admin/wrangler.jsonc --env-interface AdminBindings --include-runtime=false --include-main-module=false --strict-vars=false",
+    "types:check": "pnpm types:public --check && pnpm types:admin --check",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run tests/unit",
+    "test:poc": "node scripts/poc.mjs",
+    "test:integration": "vitest run tests/integration",
+    "build": "pnpm --filter @journal/admin build && pnpm --filter @journal/public build && wrangler deploy --dry-run --config apps/worker-admin/wrangler.jsonc --outdir dist/admin-worker",
+    "test:e2e": "playwright test",
+    "db:migrate": "wrangler d1 migrations apply journal-local --local --config apps/worker-admin/wrangler.jsonc",
+    "dev:preview": "node scripts/local-preview.mjs",
+    "dev:admin": "wrangler dev --config apps/worker-admin/wrangler.jsonc --port 8787",
+    "dev:public": "wrangler dev --config apps/public/dist/server/wrangler.json --port 4321 --persist-to apps/worker-admin/.wrangler/state"
+  },
+  "dependencies": {
+    "@fedify/fedify": "2.4.6",
+    "@fedify/cfworkers": "2.4.6",
+    "drizzle-orm": "0.45.4",
+    "hono": "4.13.23",
+    "jose": "6.2.19",
+    "marked": "18.4.0",
+    "sanitize-html": "2.18.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261201.1",
+    "@playwright/test": "1.65.2",
+    "@types/node": "24.10.1",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@types/sanitize-html": "2.16.2",
+    "eslint": "10.16.0",
+    "typescript-eslint": "8.74.0",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2",
+    "wrangler": "4.170.0"
+  }
+}

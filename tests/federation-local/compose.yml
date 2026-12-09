@@ -1,0 +1,141 @@
+name: journal-federation-local
+
+x-mastodon: &mastodon
+  image: ghcr.io/mastodon/mastodon:v5.0.0
+  env_file: .state/mastodon.env
+  environment:
+    LOCAL_DOMAIN: mastodon.test
+    DB_HOST: mastodon-db
+    DB_NAME: mastodon
+    DB_USER: mastodon
+    REDIS_HOST: redis
+    ES_ENABLED: 'false'
+    ALLOWED_PRIVATE_ADDRESSES: 172.29.93.10/32
+    SSL_CERT_FILE: /lab/tls/ca.crt
+    SMTP_SERVER: localhost
+    SMTP_FROM_ADDRESS: lab@mastodon.test
+    IP_RETENTION_PERIOD: 31556952
+    SESSION_RETENTION_PERIOD: 31556952
+  volumes:
+    - ./.state/tls/ca.crt:/lab/tls/ca.crt:ro
+    - mastodon-media:/mastodon/public/system
+
+services:
+  mastodon-db:
+    image: postgres:17-alpine
+    env_file: .state/mastodon-db.env
+    environment:
+      POSTGRES_DB: mastodon
+      POSTGRES_USER: mastodon
+    healthcheck:
+      test: [CMD, pg_isready, -U, mastodon, -d, mastodon]
+      interval: 2s
+      retries: 30
+    volumes:
+      - mastodon-db:/var/lib/postgresql/data
+
+  misskey-db:
+    image: postgres:17-alpine
+    env_file: .state/misskey-db.env
+    environment:
+      POSTGRES_DB: misskey
+      POSTGRES_USER: misskey
+    healthcheck:
+      test: [CMD, pg_isready, -U, misskey, -d, misskey]
+      interval: 2s
+      retries: 30
+    volumes:
+      - misskey-db:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 2s
+      retries: 30
+    volumes:
+      - redis:/data
+
+  gateway:
+    image: caddy:2-alpine
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./.state/tls/server.crt:/lab/tls/server.crt:ro
+      - ./.state/tls/server.key:/lab/tls/server.key:ro
+    networks:
+      default:
+        ipv4_address: 172.29.93.10
+        aliases: [mastodon.test, misskey.test, journal.test]
+
+  mastodon-init:
+    <<: *mastodon
+    command: [bundle, exec, rails, db:prepare]
+    depends_on:
+      mastodon-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  mastodon:
+    <<: *mastodon
+    command: [bundle, exec, puma, -C, config/puma.rb]
+    depends_on:
+      mastodon-init:
+        condition: service_completed_successfully
+
+  mastodon-jobs:
+    <<: *mastodon
+    command: [bundle, exec, sidekiq]
+    depends_on:
+      mastodon-init:
+        condition: service_completed_successfully
+
+  misskey:
+    image: misskey/misskey:2026.11.1
+    environment:
+      NODE_EXTRA_CA_CERTS: /lab/tls/ca.crt
+    volumes:
+      - ./.state/misskey.yml:/misskey/.config/default.yml:ro
+      - ./.state/tls/ca.crt:/lab/tls/ca.crt:ro
+      - misskey-files:/misskey/files
+    depends_on:
+      misskey-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  verify:
+    image: python:3.14-alpine
+    profiles: [test]
+    command: [python, -u, /lab/verify.py]
+    volumes:
+      - ./verify.py:/lab/verify.py:ro
+      - ./.state/tls/ca.crt:/lab/tls/ca.crt:ro
+      - ./.state/credentials:/lab/credentials
+
+  journal:
+    build:
+      context: ../..
+      dockerfile: tests/federation-local/Journal.Dockerfile
+    profiles: [journal]
+    environment:
+      SSL_CERT_FILE: /lab/tls/ca.crt
+    volumes:
+      - ./.state/tls/ca.crt:/lab/tls/ca.crt:ro
+      - ./.state/tls/ca.crt:/etc/ssl/certs/ca-certificates.crt:ro
+      - journal-test-keys:/lab/keys
+
+volumes:
+  mastodon-db:
+  mastodon-media:
+  misskey-db:
+  misskey-files:
+  redis:
+  journal-test-keys:
+
+networks:
+  default:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.29.93.0/24

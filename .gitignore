@@ -1,0 +1,12 @@
+node_modules/
+.tools/
+.wrangler/
+.astro/
+dist/
+coverage/
+playwright-report/
+test-results/
+.dev.vars*
+.env*
+!.dev.vars.example
+backups/

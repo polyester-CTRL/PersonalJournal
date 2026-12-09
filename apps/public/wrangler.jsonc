@@ -1,0 +1,15 @@
+{
+  "name":"journal-public",
+  "main":"@astrojs/cloudflare/entrypoints/server",
+  "compatibility_date":"2026-12-03",
+  "compatibility_flags":["nodejs_compat"],
+  "workers_dev":false,
+  "preview_urls":false,
+  "observability":{
+    "enabled":true,
+    "logs":{"enabled":true,"head_sampling_rate":0.1,"invocation_logs":false},
+    "traces":{"enabled":true,"head_sampling_rate":0.01}
+  },
+  "d1_databases":[{"binding":"DB","database_name":"journal-local","database_id":"00000000-0000-4000-8000-000000000001"}],
+  "vars":{"BASE_URL":"http://localhost:4321","FEDERATION_ENABLED":"false"}
+}
