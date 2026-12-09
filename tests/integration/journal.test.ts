@@ -209,16 +209,17 @@ it('exports all posts in bounded pages and rejects a cursor after an edit or del
   expect((await fetchPage(afterEdit.cursor!)).status).toBe(409)
 }, 30000)
 
-it('rescans independent deliveries while older versions wait and expires jobs despite budget exhaustion', async () => {
-  const { db } = fixture
+it('rescans independent deliveries while older versions wait and expires jobs despite budget exhaustion', async ({ onTestFinished }) => {
+  const { db, harness } = await journalHarness()
+  onTestFinished(() => harness.close())
   const now = Date.UTC(2026, 11, 9, 12)
   const day = 86_400_000
   const created = now - 1000
   const inbox = 'https://peer.example/recovery-fixture'
-  const published = await mutation('POST', '', note)
-  expect(published.status).toBe(201)
-  const { id: post } = await published.json() as { id: string }
-  const statements: D1PreparedStatement[] = []
+  const post = crypto.randomUUID()
+  const statements = [db.prepare(`INSERT INTO posts
+    (id,type,status,body,body_html,federate,version,created_at,updated_at,published_at,mutation_token)
+    VALUES (?,'note','published','fixture','fixture',1,1,?,?,?,?)`).bind(post, created, created, created, post)]
   for (let version = 1; version <= 11; version++) {
     const id = `recovery-dependent-${version}`
     statements.push(
