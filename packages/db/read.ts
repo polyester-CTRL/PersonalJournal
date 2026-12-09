@@ -1,7 +1,7 @@
 import { and, desc, eq, exists, lt, or, sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 import { posts, postTags, type Post } from './schema'
-import { decodeCursor } from '../shared/input'
+import { decodeCursor } from '../shared/cursor'
 
 type ListFilters = {
   status?: Post['status']; type?: Post['type']; cursor?: string | null; tag?: string; admin?: boolean

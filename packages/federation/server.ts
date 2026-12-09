@@ -6,7 +6,7 @@ import { actorUrl } from './identity'
 import { activityIdentifier, endpoint, saveFollow, saveUndo } from './follows'
 import { asActivity, asObject } from './representations'
 import type { ActivityRow } from './delivery'
-import { decodeCursor } from '../shared/input'
+import { decodeCursor } from '../shared/cursor'
 
 interface FederationOptions {
   keys: CryptoKeyPair

@@ -59,3 +59,17 @@ Mastodon の署名付き Actor 取得をローカルの実通信で検証した�
 
 - ローカル D1 で、順番待ちのジョブが回収枠を占めないこと、日次予算の翌 UTC 日への繰り越し、期限切れリースの終了、HTTP 500 とタイムアウト後の同一 Activity ID での再送を確認した。統合テスト6件が通過した。
 - `pnpm audit --audit-level high` で既知の脆弱性は0件。ローカル PoC 100回の経過時間は p50 9.99 ms、p95 14.59 ms、p99 18.12 ms、最大21.54 ms。Cloudflare の実 CPU と外部配送は未測定・未検証。
+
+## 公開ステージングの CPU 検証
+
+2026-12-10 JST。公開 Worker の旧版と、投稿入力スキーマを依存から外した版を同じステージングで比較した。版指定の GET をタイムライン、RSS、存在しない記事、概要に各12回ずつ送り、同じ経路の応答本文と HTTP ステータスの一致を確認した。観測された試験リクエストの拠点は NRT。ステージングの記事は0件だったため、64 KiB の Markdown 記事を使ったタイムライン、記事詳細、RSS の応答はローカル D1 と workerd で確認した。
+
+| Cloudflare Analytics の集計 | 件数 | CPU p50 | CPU p95 | CPU p99 | 起動 CPU p99 | 実行エラー |
+|---|---:|---:|---:|---:|---:|---:|
+| 比較前の旧版（直近24時間の範囲） | 116 | 3.18 ms | 56.08 ms | 61.02 ms | 48.29 ms | 0 |
+| 比較時の旧版（同一5分間） | 47 | 1.67 ms | 3.35 ms | 75.46 ms | 70.39 ms | 0 |
+| 比較時の軽量化版（同一5分間） | 48 | 2.26 ms | 4.23 ms | 25.07 ms | 25.82 ms | 0 |
+
+比較のパーセンタイルは少数の起動サンプルに左右される。起動 CPU は起動報告のない呼び出しを0として集計されるため、二つのパーセンタイルの差から処理時間は算出できない。ソースマップと Wrangler の作業ファイルを除いた公開 JavaScript は 802,441 バイトから 633,315 バイトへ約21%減った。軽量化版の p95 は 7 ms 以内、p99 は 9 ms の目標を超えた。実データ相当の記事を含む複数拠点での CPU 検証は継続する。
+
+[Workers の CPU 上限](https://developers.cloudflare.com/workers/platform/limits/#cpu-time) / [Workers Analytics](https://developers.cloudflare.com/workers/observability/metrics-and-analytics/)

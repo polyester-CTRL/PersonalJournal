@@ -2,7 +2,7 @@
 import { siteEnv as env } from '../bindings'
 import { listPublicPosts, postDetails } from '../../../../packages/db/read'
 import { postPath } from '../../../../packages/shared/config'
-import { decodeCursor } from '../../../../packages/shared/input'
+import { decodeCursor } from '../../../../packages/shared/cursor'
 
 const parts = (Astro.params.path ?? '').split('/').filter(Boolean)
 const [section, value] = parts
