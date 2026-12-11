@@ -1,6 +1,6 @@
 # Personal Journal
 
-Cloudflare Workers と D1 で動く、管理者が1人の個人ブログです。スマホで短文を入力できます。Markdown記事は下書きの保存、プレビュー、公開、編集、削除ができます。公開サイトでは Astro SSR を使い、タイムライン、タグ、RSS を提供します。
+Cloudflare Workers と D1 で動く、管理者が1人の個人ブログです。スマホで短文を入力できます。Markdown記事は下書きの保存、プレビュー、公開、編集、削除ができます。公開サイトでは Hono SSR を使い、タイムライン、タグ、RSS を提供します。
 
 公開構成では外部連合を無効にします。ローカル PoC では Fedify による連合処理を試せます。
 
@@ -57,12 +57,12 @@ pnpm exec wrangler d1 list
 
 ### 3. ビルドとデプロイを実行する
 
-まずビルドして、両 Worker のデプロイ設定を dry run で確認します。公開側は Astro が生成する設定を使います。管理側の設定ファイルと公開側の生成済み設定ファイルで、Worker 名、ホスト、D1 の名前と ID が意図した値になっていることを確認してから次に進みます。
+まずビルドして、両 Worker のデプロイ設定を dry run で確認します。環境別の設定を使う場合は、各 dry run でその設定を指定します。両方の設定で、Worker 名、ホスト、D1 の名前と ID が意図した値になっていることを確認してから次に進みます。
 
 ```sh
 pnpm build
 pnpm exec wrangler deploy --dry-run --config apps/worker-admin/wrangler.jsonc
-pnpm exec wrangler deploy --dry-run --config apps/public/dist/server/wrangler.json
+pnpm exec wrangler deploy --dry-run --config apps/public/wrangler.jsonc
 ```
 
 既存の D1 にデータがある場合は、マイグレーション前に `pnpm exec wrangler d1 export journal-prod --remote --output backups/journal-prod.sql --config apps/worker-admin/wrangler.jsonc` でバックアップを取得します。先に `backups/` を作成し、SQL ダンプは機密データとして保管してください。 [D1 のコマンドリファレンス](https://developers.cloudflare.com/d1/cli-commands/)
@@ -73,7 +73,7 @@ pnpm exec wrangler deploy --dry-run --config apps/public/dist/server/wrangler.js
 pnpm exec wrangler d1 migrations apply journal-prod --remote --config apps/worker-admin/wrangler.jsonc
 pnpm exec wrangler deploy --config apps/worker-admin/wrangler.jsonc
 pnpm exec wrangler secret put ACCESS_ALLOWED_EMAIL --config apps/worker-admin/wrangler.jsonc
-pnpm exec wrangler deploy --config apps/public/dist/server/wrangler.json
+pnpm exec wrangler deploy --config apps/public/wrangler.jsonc
 ```
 
 ### 4. デプロイ結果を確認する

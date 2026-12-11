@@ -11,7 +11,6 @@ jobs:
   test:
     runs-on: ubuntu-latest
     env:
-      ASTRO_TELEMETRY_DISABLED: '1'
       WRANGLER_SEND_METRICS: 'false'
     steps:
       - uses: actions/checkout@v6
@@ -26,7 +25,6 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
-      - run: pnpm exec wrangler deploy --dry-run --config apps/public/dist/server/wrangler.json --outdir dist/public-worker
       - run: pnpm test:poc
       - run: pnpm test:integration
       - run: pnpm exec playwright install --with-deps chromium

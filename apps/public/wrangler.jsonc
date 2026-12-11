@@ -1,8 +1,8 @@
 {
   "name":"journal-public",
-  "main":"@astrojs/cloudflare/entrypoints/server",
+  "main":"src/hono.ts",
   "compatibility_date":"2026-12-03",
-  "compatibility_flags":["nodejs_compat"],
+  "minify":true,
   "workers_dev":false,
   "preview_urls":false,
   "observability":{

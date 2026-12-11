@@ -1,11 +1,9 @@
-import type { APIRoute } from 'astro'
-import { siteEnv as env } from '../bindings'
-import { listPublicPosts } from '../../../../packages/db/read'
-import { escapeHtml, postPath } from '../../../../packages/shared/config'
+import { listPublicPosts } from '../../../packages/db/public-read'
+import { escapeHtml, postPath, type SiteEnv } from '../../../packages/shared/config'
 
 const xml = (value: string) => escapeHtml(value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/gu, ''))
-export const GET: APIRoute = async ({ params }) => {
-  const feed = params.feed
+
+export async function serveFeed(env: SiteEnv, feed: string | undefined) {
   if (feed !== 'rss' && feed !== 'blog' && feed !== 'notes') return new Response(null, { status: 404 })
   const type = feed === 'blog' ? 'article' : feed === 'notes' ? 'note' : undefined
   const { items } = await listPublicPosts(env.DB, { type }, true)

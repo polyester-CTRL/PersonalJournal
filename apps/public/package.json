@@ -1,1 +1,10 @@
-{"name":"@journal/public","private":true,"type":"module","scripts":{"build":"astro build","dev":"astro dev"},"dependencies":{"astro":"7.4.14","@astrojs/cloudflare":"14.4.10"}}
+{
+  "name": "@journal/public",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "wrangler deploy --dry-run --config wrangler.jsonc --outdir ../../dist/public-worker",
+    "dev": "wrangler dev --config wrangler.jsonc --port 4321"
+  },
+  "dependencies": { "hono": "4.13.23" }
+}

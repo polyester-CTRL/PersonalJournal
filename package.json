@@ -20,7 +20,7 @@
     "db:migrate": "wrangler d1 migrations apply journal-local --local --config apps/worker-admin/wrangler.jsonc",
     "dev:preview": "node scripts/local-preview.mjs",
     "dev:admin": "wrangler dev --config apps/worker-admin/wrangler.jsonc --port 8787",
-    "dev:public": "wrangler dev --config apps/public/dist/server/wrangler.json --port 4321 --persist-to apps/worker-admin/.wrangler/state"
+    "dev:public": "wrangler dev --config apps/public/wrangler.jsonc --port 4321 --persist-to apps/worker-admin/.wrangler/state"
   },
   "dependencies": {
     "@fedify/fedify": "2.4.6",

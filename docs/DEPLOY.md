@@ -66,7 +66,7 @@ pnpm exec wrangler d1 execute <EMPTY_RESTORE_D1> --remote --file <NEW_PRIVATE_RE
 | R2 (optional) | journal-media-private / journal-media-public | 承認後のみ |
 | Cron | */15 * * * * | Admin側・UTC |
 
-環境ごとにWrangler設定を作り、bindingsなど `env` に継承されない項目も明示する。Astro/Vite adapterが生成した設定に従い、最終生成物にbindingやrouteがあることをdry runで確認する。次のAdmin側設定を例とし、実際のID、互換日付、ビルド出力、必要なadapter設定は実装時に確定する。
+環境ごとに Wrangler 設定を作り、bindings など `env` に継承されない項目も明示する。各環境の設定で dry run を行い、binding と route を確認する。次の管理側設定を例とし、実際の ID、互換日付、ビルド出力を対象環境に合わせる。
 
 ```jsonc
 {
@@ -99,7 +99,7 @@ pnpm exec wrangler d1 execute <EMPTY_RESTORE_D1> --remote --file <NEW_PRIVATE_RE
 }
 ```
 
-Adminホスト全体をAccessで保護することが前提。SPA fallbackで `/api/*` がHTMLにならないよう確認。実際のWranglerスキーマでpreview設定キー等を確認し、ダッシュボードでも代替ホスト・カスタムドメインpreviewが無効であることを検証する。Public側cross-script binding例: `{"name":"FEDERATION","class_name":"FederationProcessor","script_name":"journal-admin"}`。実際にはAstro adapterの設定に組み込む。Publicにも `FEDERATION_ENABLED` を設定し、初期はfalse。両者の設定不一致はfail closed。DOの無料枠のCPU時間を確認する前に `limits.cpu_ms` を変更しない。
+Adminホスト全体をAccessで保護することが前提。SPA fallbackで `/api/*` がHTMLにならないよう確認。実際のWranglerスキーマでpreview設定キー等を確認し、ダッシュボードでも代替ホスト・カスタムドメインpreviewが無効であることを検証する。連合を有効化する場合は、公開 Worker の Wrangler 設定に cross-script binding `{"name":"FEDERATION","class_name":"FederationProcessor","script_name":"journal-admin"}` を追加する。Publicにも `FEDERATION_ENABLED` を設定し、初期はfalse。両者の設定不一致はfail closed。DOの無料枠のCPU時間を確認する前に `limits.cpu_ms` を変更しない。
 
 ### 環境変数・Secrets
 
@@ -135,13 +135,12 @@ pnpm exec wrangler d1 migrations apply journal-staging --remote --config <STAGIN
 - ステージング用のAccess applicationを作成し、管理ホスト全体に適用する。Allowは指定した管理者に限り、Bypassは設定しない。Cloudflare アカウントでログインする場合は、アプリのログイン方法を Cloudflare IdP に限定し、許可するアカウントのメールと Worker の `ACCESS_ALLOWED_EMAIL` を一致させる。Access の保護を確認してから管理ホストを公開する。
 - ステージング用Actor鍵を安全に生成し、公開鍵と秘密鍵の対応・復元を確認。秘密鍵を `wrangler secret put ACTOR_PRIVATE_KEY --config <STAGING_ADMIN_CONFIG>` 等で設定（初回のWorker作成が必要なら先に非公開設定で作成）。本番鍵とは別。鍵の保管方法は所有者に引き継ぐ。
 - 最初に管理ホストの Access を設定し、管理 Worker、公開 Worker の順で配備する。両方の `workers_dev` と `preview_urls` を無効にする。Custom Domain を割り当てる前に、ゾーンが有効であること、現在のネームサーバー、既存の DNS と Worker ルートを照合する。競合やゾーンの移行が必要なら配備を保留する。
-- Astro の公開 Worker で `env.staging` を使う場合、`CLOUDFLARE_ENV=staging` は公開側のビルドにだけ渡す。生成済み `apps/public/dist/server/wrangler.json` はステージング設定が展開されているため、dry-run と配備では `CLOUDFLARE_ENV` を解除し、`--env staging` も付けない。Worker 名・`BASE_URL`・D1 ID を照合してから配備する。
+- 公開 Worker のステージング設定は `apps/public/wrangler.jsonc` を基に作る。公開版の dry run と配備に同じ環境別設定を渡し、Worker 名・`BASE_URL`・D1 ID を照合する。合成データ用 D1 を使った性能試験版は、バージョン指定リクエストでだけ起動し、試験後に通常配信から取り除く。
 
 ```sh
 pnpm build
 pnpm exec wrangler deploy --dry-run --config <STAGING_ADMIN_CONFIG>
 pnpm exec wrangler deploy --config <STAGING_ADMIN_CONFIG>
-# Astro adapterの生成設定に合わせて実行
 pnpm exec wrangler deploy --dry-run --config <STAGING_PUBLIC_CONFIG>
 pnpm exec wrangler deploy --config <STAGING_PUBLIC_CONFIG>
 ```

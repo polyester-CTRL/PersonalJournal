@@ -10,7 +10,7 @@ export async function journalHarness(withPublic = false, previewOrigin?: string)
       .setIssuer(issuer).setAudience(options.audience ?? 'journal-fixture')
       .setSubject(options.subject ?? 'owner').setExpirationTime(options.expires ?? '1h').sign(privateKey)
   const token = await sign()
-  const publicConfig = 'apps/public/dist/server/wrangler.json'
+  const publicConfig = 'apps/public/wrangler.jsonc'
   const harness = createTestHarness({ workers: [
     { configPath: 'tests/fixtures/wrangler.jsonc', vars: { TEST_JWK: await exportJWK(publicKey),
       ACCESS_TEAM_DOMAIN: 'fixture.cloudflareaccess.com', ACCESS_AUD: 'journal-fixture',

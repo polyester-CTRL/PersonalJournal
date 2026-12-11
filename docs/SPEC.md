@@ -18,7 +18,7 @@ NOT NOW: 他ユーザーをフォローする機能、受信タイムライン�
 ## 2. 技術選定と構成
 
 - TypeScript strict / Node LTS / pnpm workspace / GitHub Actions。
-- 公開サイト: Astro + 公式Cloudflare adapter（オンデマンドSSR、静的アセット）。SSRのCPU目標を満たせない場合はHonoによる軽量サーバーHTMLに切り替える。SEO/RSSを犠牲にしたクライアント専用SPAにはしない。
+- 公開サイト: Hono SSR でオンデマンドに HTML と RSS を生成する。Astro SSR からの切り替えの根拠は [ADR-017](DECISIONS.md) と [実測結果](POC_RESULTS.md) に記録する。
 - 管理画面: React + Vite + CSS/Tailwind（必要に応じて）、PWA、IndexedDB。
 - API: Hono + Zod。D1 + Drizzle（型付きSQL、マイグレーション。D1固有のbatch等は必要に応じて直接利用）。Markdownはremark/rehype等、安全なHTMLに変換。
 - 連合: Fedify（最新の互換性あるセキュリティ修正版）、公式Cloudflareアダプターを確認。暗号処理は標準Web Crypto/Fedify。ActivityPubを自作しない。
@@ -32,7 +32,7 @@ NOT NOW: 他ユーザーをフォローする機能、受信タイムライン�
 flowchart TD
   A[スマホ / PC] --> AC[Cloudflare Access]
   AC --> AD[Admin Worker: React assets + Hono API]
-  B[ブラウザ / RSS] --> W[Public Worker: Astro SSR / assets]
+  B[ブラウザ / RSS] --> W[Public Worker: Hono SSR]
   F[Fediverse] <-->|ActivityPub| W
   W -->|内部binding| DO[Federation DO / Fedify]
   AD -->|投稿保存| DB[(D1)]
@@ -46,7 +46,7 @@ flowchart TD
   AD -.-> R[(R2: optional)]
 ```
 
-初期は2つの公開Worker（`journal-public`, `journal-admin`）を推奨。Admin側にDOクラス、Queue consumer、Cronを置き、PublicからDOをcross-script bindingで呼ぶ。直接呼び出し時に必要な設定やAstro adapterの制約をPhase 0で確認する。難しい場合は内部専用 `journal-core` Workerを追加しservice bindingで接続（外部公開ルートなし）。Admin/Consumer/CronとDOは内部bindingで接続する。外部公開HTTPで内部ジョブを受けない。Public Workerに管理用秘密鍵を置かない。Public WorkerはD1を読み取り用途のみ使用する（D1 binding自体が読み取り専用という意味ではない）。
+初期は2つの公開Worker（`journal-public`, `journal-admin`）を推奨。Admin側にDOクラス、Queue consumer、Cronを置き、PublicからDOをcross-script bindingで呼ぶ。直接呼び出し時に必要な設定をPhase 0で確認する。難しい場合は内部専用 `journal-core` Workerを追加しservice bindingで接続（外部公開ルートなし）。Admin/Consumer/CronとDOは内部bindingで接続する。外部公開HTTPで内部ジョブを受けない。Public Workerに管理用秘密鍵を置かない。Public WorkerはD1を読み取り用途のみ使用する（D1 binding自体が読み取り専用という意味ではない）。
 
 DOは原則として状態を保持せず、確定した状態はD1に保存する。外部ネットワークの応答を待つ間に、Actorのすべての処理をロックしない。単一のDOで競合や滞留が起きる場合は、配送先またはジョブ単位の決定的シャーディングを検討する。永続的な順序と冪等性はD1で保証する。DOに独立したフォロワーの記録を設けて基準にはしない。
 
@@ -66,7 +66,7 @@ DOは原則として状態を保持せず、確定した状態はD1に保存す�
 
 ```text
 apps/
-  public/            # Astro SSR, AP gateway routes, CSS
+  public/            # Hono SSR, AP gateway routes, CSS
   admin/             # React/Vite PWA
   worker-admin/      # Hono API, DO, Queue/Cron
 packages/
@@ -235,7 +235,7 @@ Phase 0で専用テストWorker/DO/Queueを作成（許可済み無料アカウ�
 |---|---|---|
 | WebFinger/Actor/Note取得 | Public Worker/必要時DO | HTTP p95<=5ms, p99<=8ms |
 | 短文投稿・認証・DB保存 | Admin Worker | HTTP p95<=7ms, p99<=9ms |
-| タイムライン/長文/RSS | Astro Worker | HTTP p95<=7ms, p99<=9ms |
+| タイムライン/長文/RSS | 公開 Worker | HTTP p95<=7ms, p99<=9ms |
 | Follow受信・署名・JSON-LD | DO | HTTP gatewayは上記目標、DOは実測上限の十分内側（目標p95<=250ms） |
 | 署名付きAccept/Create配送 | DO / Consumer | dispatchは軽量、DO/Consumerは実測上限内 |
 | Outbox展開/Cron | Worker / DO | HTTP/Cron p95<=7ms、サイズを分割 |
@@ -293,5 +293,5 @@ Phase 4（任意）: R2画像、受信リアクション/返信、その他拡�
 - Access JWT: https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/
 - R2 pricing: https://developers.cloudflare.com/r2/pricing/
 - Fedify deployment/security: https://fedify.dev/manual/deploy / https://fedify.dev/manual/federation / https://fedify.dev/manual/inbox / https://fedify.dev/changelog
-- Astro Cloudflare adapter: https://docs.astro.build/en/guides/integrations-guide/cloudflare/
+- Hono HTML helper: https://hono.dev/docs/helpers/html
 - ActivityPub: https://www.w3.org/TR/activitypub/ / https://www.w3.org/TR/activitystreams-core/ / https://docs.joinmastodon.org/spec/activitypub/

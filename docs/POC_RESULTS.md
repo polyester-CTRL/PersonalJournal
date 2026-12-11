@@ -73,3 +73,20 @@ Mastodon の署名付き Actor 取得をローカルの実通信で検証した�
 比較のパーセンタイルは少数の起動サンプルに左右される。起動 CPU は起動報告のない呼び出しを0として集計されるため、二つのパーセンタイルの差から処理時間は算出できない。ソースマップと Wrangler の作業ファイルを除いた公開 JavaScript は 802,441 バイトから 633,315 バイトへ約21%減った。軽量化版の p95 は 7 ms 以内、p99 は 9 ms の目標を超えた。実データ相当の記事を含む複数拠点での CPU 検証は継続する。
 
 [Workers の CPU 上限](https://developers.cloudflare.com/workers/platform/limits/#cpu-time) / [Workers Analytics](https://developers.cloudflare.com/workers/observability/metrics-and-analytics/)
+
+## Hono SSR のステージング比較
+
+2026-12-12 JST。通常配信を従来版の100%に保ち、Cloudflare のバージョン指定で試験版にアクセスした。通常のステージング D1 と分けた性能試験用 D1 に、本文64 KiBの記事4件、短文20件、公開されない下書き1件を登録した。成田とアトランタから、タイムライン、記事詳細、タグ、総合 RSS、記事 RSS を各9回取得した。レスポンス、CSP、`no-store`、下書きが応答に含まれないことを確認した。
+
+| 公開 Worker | 拠点 | 件数 | CPU p50 | CPU p95 | CPU p99 | 起動 CPU p99 | 実行エラー |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Astro | 成田 | 45 | 2.96 ms | 5.92 ms | 18.74 ms | 20.70 ms | 0 |
+| Astro | アトランタ | 45 | 5.01 ms | 8.80 ms | 36.97 ms | 36.01 ms | 0 |
+| Astro | 全体 | 90 | 3.98 ms | 8.73 ms | 36.97 ms | 36.01 ms | 0 |
+| Hono と D1 の直接読み取り | 成田 | 45 | 1.49 ms | 2.49 ms | 5.46 ms | 6.41 ms | 0 |
+| Hono と D1 の直接読み取り | アトランタ | 45 | 1.81 ms | 3.92 ms | 6.50 ms | 7.44 ms | 0 |
+| Hono と D1 の直接読み取り | 全体 | 90 | 1.74 ms | 3.61 ms | 6.50 ms | 7.44 ms | 0 |
+
+Hono に切り替えただけの版は、記事なしの成田45件で p95 4.78 ms、p99 16.09 ms だった。公開の読み取りを D1 の直接クエリに移し、Worker を minify した版は同じ合成データ条件の比較で 618.32 KiB から 31.29 KiB になった。両拠点で p95 7 ms 以下・p99 9 ms 以下を達成した。観測時間は短く、継続運用中の分布は別途観測する。
+
+[アトランタでの Astro の試験](https://github.com/polyester-CTRL/PersonalJournal/actions/runs/48810107689) · [アトランタでの Hono の試験](https://github.com/polyester-CTRL/PersonalJournal/actions/runs/48810324230)
