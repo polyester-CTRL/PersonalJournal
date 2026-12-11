@@ -1,0 +1,15 @@
+name: Staging SSR measurement
+on:
+  push:
+    branches: [codex/staging-ssr-measurement]
+permissions:
+  contents: read
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: node scripts/measure-public-cpu.mjs "$(cat scripts/measure-public-version.txt)" fixtures
