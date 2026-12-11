@@ -5,7 +5,8 @@ assert.match(version ?? '', /^[a-f0-9-]{36}$/)
 const host = 'https://journal-staging.polyester.jp'
 const worker = 'journal-public-staging'
 const paths = mode === 'fixtures'
-  ? [['/', 200, 'Journal CPU fixture note'], ['/rss.xml', 200, 'Journal CPU fixture article'],
+  ? [['/', 200, 'Journal CPU fixture note'], ['/rss.xml', 200, 'Journal CPU fixture note'],
+    ['/blog.xml', 200, 'Journal CPU fixture article'],
     ['/blog/benchmark-fixture', 200, 'Journal CPU fixture article'], ['/tags/staging-cpu', 200, 'Journal CPU fixture note']]
   : [['/', 200, 'タイムライン'], ['/rss.xml', 200, '<rss '], ['/about', 200, 'このサイトについて'],
     ['/blog/hono-cpu-missing', 404, 'ページが見つかりません'], ['/?cursor=invalid', 400, 'ページ指定が無効です']]
@@ -19,7 +20,9 @@ for (let iteration = 0; iteration < 9; iteration++) {
     assert.equal(response.status, status, path)
     assert.match(response.headers.get('content-security-policy') ?? '', /frame-ancestors 'none'/, path)
     assert.equal(response.headers.get('cache-control'), 'no-store', path)
-    assert.ok((await response.text()).includes(marker), path)
+    const body = await response.text()
+    assert.ok(body.includes(marker), path)
+    assert.ok(!body.includes('journal-fixture-draft-only'), path)
     const colo = response.headers.get('cf-ray')?.split('-').at(-1) ?? 'unknown'
     counts[colo] = (counts[colo] ?? 0) + 1
   }
